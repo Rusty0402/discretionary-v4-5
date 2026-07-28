@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Futures Execution Dashboard | Gold, Oil, ES</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        gold: '#EAB308',
+                        oil: '#06B6D4',
+                        es: '#3B82F6',
+                        darkbg: '#0F172A',
+                        cardbg: '#1E293B',
+                        borderbg: '#334155'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-darkbg text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-slate-700">
+
+    <!-- Top Header Navigation -->
+    <header class="border-b border-borderbg bg-cardbg/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="showAssetSelectionModal()">
+                <div class="p-2 bg-slate-800 rounded-lg border border-slate-700 text-amber-400">
+                    <i data-lucide="gauge" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-white flex items-center gap-2">
+                        MACRO-TREND <span class="text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">DISCRETIONARY v4.5 StoPanic</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Futures Decision & Position Sizing Engine</p>
+                </div>
+            </div>
+
+            <div id="header-asset-pills" class="hidden sm:flex items-center gap-2 bg-slate-900/60 p-1 rounded-xl border border-borderbg">
+                <button onclick="selectAsset('GC')" id="pill-GC" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all text-slate-400 hover:text-white">
+                    <i data-lucide="coins" class="w-3.5 h-3.5 text-amber-400"></i> Gold (GC)
+                </button>
+                <button onclick="selectAsset('CL')" id="pill-CL" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all text-slate-400 hover:text-white">
+                    <i data-lucide="droplet" class="w-3.5 h-3.5 text-cyan-400"></i> Crude Oil (CL)
+                </button>
+                <button onclick="selectAsset('ES')" id="pill-ES" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all text-slate-400 hover:text-white">
+                    <i data-lucide="line-chart" class="w-3.5 h-3.5 text-blue-400"></i> S&P 500 (ES)
+                </button>
+            </div>
+
+            <button onclick="showAssetSelectionModal()" class="text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg border border-slate-700 flex items-center gap-1.5 transition">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Switch Contract
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- ASSET SELECTOR OVERLAY / MODAL -->
+        <div id="asset-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 transition-opacity">
+            <div class="max-w-3xl w-full bg-cardbg border border-borderbg rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="inline-flex p-3 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-amber-400 mb-2">
+                        <i data-lucide="sliders" class="w-8 h-8"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white tracking-tight">Select Trading Instrument</h2>
+                    <p class="text-slate-400 text-sm max-w-md mx-auto">Choose your target futures contract to load the relevant trading dashboard.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div onclick="selectAsset('GC')" class="group relative bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800 hover:border-amber-500/50 rounded-xl p-5 cursor-pointer transition-all duration-200 flex flex-col justify-between hover:shadow-lg hover:shadow-amber-500/5">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="p-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20"><i data-lucide="coins" class="w-6 h-6"></i></span>
+                                <span class="text-xs font-mono font-bold text-slate-500 bg-slate-800 px-2 py-1 rounded">GC</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white group-hover:text-amber-400 transition">Gold</h3>
+                                <p class="text-xs text-slate-400 mt-1">Drivers: Real Yields, USD Index (DXY), Safe Haven flows.</p>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-500 font-mono">
+                            <span>$10/tick ($100/pt)</span>
+                        </div>
+                    </div>
+
+                    <div onclick="selectAsset('CL')" class="group relative bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800 hover:border-cyan-500/50 rounded-xl p-5 cursor-pointer transition-all duration-200 flex flex-col justify-between hover:shadow-lg hover:shadow-cyan-500/5">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"><i data-lucide="droplet" class="w-6 h-6"></i></span>
+                                <span class="text-xs font-mono font-bold text-slate-500 bg-slate-800 px-2 py-1 rounded">CL</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white group-hover:text-cyan-400 transition">Crude Oil</h3>
+                                <p class="text-xs text-slate-400 mt-1">Drivers: EIA Stocks, OPEC Policy, Global Growth.</p>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-500 font-mono">
+                            <span>$10/tick ($1000/pt)</span>
+                        </div>
+                    </div>
+
+                    <div onclick="selectAsset('ES')" class="group relative bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800 hover:border-blue-500/50 rounded-xl p-5 cursor-pointer transition-all duration-200 flex flex-col justify-between hover:shadow-lg hover:shadow-blue-500/5">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="p-2 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20"><i data-lucide="line-chart" class="w-6 h-6"></i></span>
+                                <span class="text-xs font-mono font-bold text-slate-500 bg-slate-800 px-2 py-1 rounded">ES</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white group-hover:text-blue-400 transition">S&P 500</h3>
+                                <p class="text-xs text-slate-400 mt-1">Drivers: Fed Liquidity, EPS Growth, Market VIX.</p>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-500 font-mono">
+                            <span>$12.50/tick ($50/pt)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DASHBOARD WORKSPACE -->
+        <div id="dashboard-content" class="hidden space-y-6">
+
+            <!-- TOP BANNER -->
+            <div class="bg-cardbg border border-borderbg rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+                <div class="flex items-center gap-4">
+                    <div id="active-asset-icon" class="p-3 rounded-xl bg-slate-800 border border-slate-700 text-amber-400"></div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 id="active-asset-name" class="text-xl font-bold text-white">Gold Futures (GC)</h2>
+                            <span id="active-asset-symbol" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">GC</span>
+                        </div>
+                        <p id="active-asset-specs" class="text-xs text-slate-400 font-mono mt-0.5">Tick Size: 0.10 ($10) | Point Value: $100</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-6 border-l border-slate-800 pl-6 hidden md:flex">
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-slate-500">Capital</div>
+                        <div id="stat-capital" class="text-sm font-mono font-semibold text-slate-200">$100,000</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-slate-500">Base Risk</div>
+                        <div id="stat-base-risk" class="text-sm font-mono font-semibold text-slate-200">1.0% ($1,000)</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-slate-500">Effective Risk</div>
+                        <div id="stat-effective-risk" class="text-sm font-mono font-bold text-amber-400">1.0% ($1,000)</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-slate-500">Leverage</div>
+                        <div id="stat-leverage" class="text-sm font-mono font-bold text-cyan-400">0.00x</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DASHBOARD GRID LAYOUT -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                <!-- LEFT COLUMN -->
+                <div class="lg:col-span-7 space-y-6">
+
+                    <!-- SECTION 1: ACCOUNT & VOLATILITY -->
+                    <div class="bg-cardbg border border-borderbg rounded-2xl p-5 space-y-4 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i> Account & ATR Setup
+                            </h3>
+                            <span class="text-[11px] text-slate-400">Daily Chart Context</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Total Trading Capital ($)</label>
+                                <input type="number" id="input-capital" value="100000" step="5000" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Risk per Trade (%)</label>
+                                <input type="number" id="input-risk-percent" value="1.0" step="0.25" min="0.25" max="5.0" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Daily 14-ATR (<span id="atr-unit-label">Points</span>)</label>
+                                <input type="number" id="input-atr" value="25.0" step="0.1" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500 transition">
+                            </div>
+                        </div>
+
+                        <!-- 20 EMA REGIME FILTER INPUTS -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Current Entry Price</label>
+                                <input type="number" id="input-entry-price" value="2400.00" step="0.10" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Daily 20-EMA Level</label>
+                                <input type="number" id="input-ema20" value="2380.00" step="0.10" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500 transition">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Daily 50-EMA Level</label>
+                                <input type="number" id="input-ema50" value="2370.00" step="0.10" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Daily 200-SMA Level</label>
+                                <input type="number" id="input-ema200" value="2300.00" step="0.10" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500 transition">
+                            </div>
+                        </div>
+
+                        <!-- ACCOUNT LEVERAGE READOUT PANEL -->
+                        <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
+                            <div class="flex items-center gap-2">
+                                <div class="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                                    <i data-lucide="scale" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-slate-200">Effective Account Leverage</div>
+                                    <div class="text-[10px] text-slate-400 font-mono">Notional Position Exposure / Trading Capital</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span id="section-leverage-ratio" class="text-base font-bold font-mono text-cyan-400">0.00x</span>
+                                <div id="leverage-status-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">LOW LEVERAGE</div>
+                            </div>
+                        </div>
+
+                        <!-- REGIME STATUS DISPLAY BAR -->
+                        <div id="regime-status-bar" class="p-3 rounded-xl border flex items-center justify-between text-xs transition-all">
+                            <div class="flex items-center gap-2 font-semibold" id="regime-status-text">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i> Regime: BULLISH (Price Above 20 EMA)
+                            </div>
+                            <span id="regime-badge" class="text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold">ONLY BUY/LONG SETUPS</span>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: MACRO DRIVERS -->
+                    <div class="bg-cardbg border border-borderbg rounded-2xl p-5 space-y-4 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                <i data-lucide="globe" class="w-4 h-4 text-sky-400"></i> Macro Environment Drivers
+                            </h3>
+                            <span id="macro-asset-tag" class="text-[11px] font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">Gold Drivers</span>
+                        </div>
+                        <div id="macro-drivers-container" class="space-y-3"></div>
+                    </div>
+
+                    <!-- SECTION 3: TECHNICAL STRUCTURE -->
+                    <div class="bg-cardbg border border-borderbg rounded-2xl p-5 space-y-4 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                <i data-lucide="candlestick-chart" class="w-4 h-4 text-purple-400"></i> Technical Structure (Daily Chart)
+                            </h3>
+                            <span class="text-[11px] text-slate-400">Trend Alignment</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Market Trend State</label>
+                                <select id="tech-trend" onchange="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-medium focus:outline-none focus:border-amber-500 transition">
+                                    <option value="BULLISH">Clear Uptrend (Higher Highs / Higher Lows)</option>
+                                    <option value="BEARISH">Clear Downtrend (Lower Highs / Lower Lows)</option>
+                                    <option value="NEUTRAL">Consolidation / Range Chop</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Price Location vs Moving Averages</label>
+                                <select id="tech-ma" onchange="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-medium focus:outline-none focus:border-amber-500 transition">
+                                    <option value="SUPPORT">Pullback to Moving Average</option>
+                                    <option value="BREAKOUT">Breaking Out of Key Structural Level</option>
+                                    <option value="EXTENDED">Overextended / Far from Moving Averages (>2xATR)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-slate-800">
+                            <div>
+                                <div class="text-xs font-medium text-slate-200">Sitting Directly at Major Key Level</div>
+                                <div class="text-[11px] text-slate-400">Penalizes score if buying directly into resistance / selling into support</div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="tech-at-key-level" onchange="calculate()" class="sr-only peer">
+                                <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 4: UPCOMING EVENTS -->
+                    <div class="bg-cardbg border border-borderbg rounded-2xl p-5 space-y-4 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                <i data-lucide="calendar" class="w-4 h-4 text-rose-400"></i> Upcoming Macro Events (Next 48 Hours)
+                            </h3>
+                            <span id="event-risk-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">LOW EVENT RISK</span>
+                        </div>
+                        <p class="text-xs text-slate-400">Toggle events occurring in the next 48h to automatically trigger position de-risking.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="events-container"></div>
+                    </div>
+
+                </div>
+
+                <!-- RIGHT COLUMN -->
+                <div class="lg:col-span-5 space-y-6">
+
+                    <!-- 5-TIER OUTPUT RECOMMENDATION CARD -->
+                    <div id="output-card" class="bg-cardbg border-2 border-slate-700 rounded-2xl p-6 shadow-xl relative overflow-hidden transition-all duration-300">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-mono font-semibold uppercase text-slate-400 tracking-wider">5-Tier System Signal</span>
+                            <span id="conviction-badge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">Conviction: 0%</span>
+                        </div>
+
+                        <div class="text-center py-4 space-y-2">
+                            <div id="output-action-text" class="text-3xl sm:text-4xl font-black tracking-tight text-slate-400">
+                                WAIT / NEUTRAL
+                            </div>
+                            <p id="output-reasoning" class="text-xs text-slate-300 max-w-xs mx-auto">
+                                Inputs do not show sufficient directional confluence. Stand aside or wait for a clearer technical setup.
+                            </p>
+                        </div>
+
+                        <div class="space-y-1.5 pt-2">
+                            <div class="flex justify-between text-[11px] font-mono text-slate-400">
+                                <span>Confluence Alignment Score</span>
+                                <span id="conviction-score-text">0 / 100</span>
+                            </div>
+                            <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
+                                <div id="conviction-bar" class="bg-slate-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- POSITION SIZING & CALCULATED ORDER PLAN -->
+                    <div class="bg-cardbg border border-borderbg rounded-2xl p-5 space-y-5 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                <i data-lucide="calculator" class="w-4 h-4 text-amber-400"></i> Position & Execution Plan
+                            </h3>
+                            <span class="text-[11px] font-mono text-slate-400">Mathematical R:R Model</span>
+                        </div>
+
+                        <div class="bg-slate-900/90 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                            <div>
+                                <div class="text-xs text-slate-400 font-medium">Calculated Position Size</div>
+                                <div class="text-2xl font-black text-white font-mono mt-0.5" id="out-position-contracts">0 Contracts</div>
+                                <div class="text-[11px] text-slate-500" id="out-contract-value">Notional Exposure: $0</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs text-slate-400 font-medium">Max Dollar Risk</div>
+                                <div class="text-xl font-bold font-mono text-rose-400 mt-0.5" id="out-dollar-risk">$0.00</div>
+                                <div class="text-[11px] text-slate-500" id="out-risk-percentage">0.0% of Capital</div>
+                            </div>
+                        </div>
+
+                        <div id="derisking-alert" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-2">
+                            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+                            <div id="derisking-alert-text">Event Risk Active: Capital risk reduced.</div>
+                        </div>
+
+                        <!-- PRICE LEVELS MATRIX -->
+                        <div class="space-y-3 font-mono text-xs">
+                            <div class="text-slate-400 font-sans text-xs font-semibold flex items-center justify-between">
+                                <span>Execution Levels</span>
+                                <span class="text-[10px] text-slate-500">ATR Multiple Targets</span>
+                            </div>
+
+                            <div class="flex items-center justify-between p-2.5 bg-slate-900/60 rounded-lg border border-slate-800">
+                                <span class="text-slate-300 font-semibold flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-blue-400"></span> Entry Price
+                                </span>
+                                <span id="out-level-entry" class="font-bold text-white text-sm">0.00</span>
+                            </div>
+
+                            <div class="flex items-center justify-between p-2.5 bg-rose-500/10 rounded-lg border border-rose-500/20">
+                                <div>
+                                    <div class="text-rose-400 font-semibold flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full bg-rose-500"></span> Stop Loss (SL)
+                                    </div>
+                                    <div id="sl-distance-label" class="text-[10px] text-rose-300/70 font-sans mt-0.5">1.0x ATR Buffer</div>
+                                </div>
+                                <div class="text-right">
+                                    <div id="out-level-sl" class="font-bold text-rose-300 text-sm">0.00</div>
+                                    <div id="out-sl-ticks" class="text-[10px] text-rose-400">0 pts (0 ticks)</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between p-2.5 bg-emerald-500/10 rounded-lg border border-emerald-500/20">
+                                <div>
+                                    <div class="text-emerald-400 font-semibold flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span> TP1 (Take 50% & Set BE)
+                                    </div>
+                                    <div id="tp1-distance-label" class="text-[10px] text-emerald-300/70 font-sans mt-0.5">1.5x ATR Target</div>
+                                </div>
+                                <div class="text-right">
+                                    <div id="out-level-tp1" class="font-bold text-emerald-300 text-sm">0.00</div>
+                                    <div id="out-tp1-gain" class="text-[10px] text-emerald-400">+$0.00</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between p-2.5 bg-emerald-500/20 rounded-lg border border-emerald-500/40">
+                                <div>
+                                    <div class="text-emerald-300 font-bold flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-300"></span> TP2 (Trail Final 50%)
+                                    </div>
+                                    <div id="tp2-distance-label" class="text-[10px] text-emerald-300/70 font-sans mt-0.5">3.0x ATR Target</div>
+                                </div>
+                                <div class="text-right">
+                                    <div id="out-level-tp2" class="font-bold text-emerald-200 text-sm">0.00</div>
+                                    <div id="out-tp2-gain" class="text-[10px] text-emerald-300">+$0.00</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800 grid grid-cols-2 gap-3 text-center">
+                            <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+                                <div class="text-[10px] uppercase text-slate-500 font-medium">R-Multiple Breakdown</div>
+                                <div id="out-rr-breakdown" class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-sm font-bold text-white font-mono mt-0.5"></div>
+                            </div>
+                            <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+                                <div class="text-[10px] uppercase text-slate-500 font-medium">Expected Value (40% Win)</div>
+                                <div id="out-ev-value" class="text-sm font-bold text-emerald-400 font-mono mt-0.5">+$0.00 / trade</div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer class="border-t border-borderbg bg-cardbg py-4 text-center text-xs text-slate-500 mt-auto">
+        <p>Discretionary Futures Trading Engine • Trend Following</p>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        const ASSETS = {
+            'GC': {
+                name: 'Gold Futures',
+                symbol: 'GC',
+                icon: 'coins',
+                defaultPrice: 2420.00,
+                defaultEma20: 2395.00,
+                defaultEMA50: 2370.00,
+                defaultEMA200: 2300.00,
+                defaultATR: 28.50,
+                tickSize: 0.10,
+                tickValue: 10.00,
+                pointValue: 100.00,
+                unitLabel: 'Points ($/oz)',
+                macroDrivers: [
+                    {
+                        id: 'gc_yields',
+                        label: 'US 10-Year Real Yields Trend',
+                        desc: 'Gold is inversely correlated with real yields',
+                        options: [
+                            { label: 'Falling Real Yields (Bullish Gold)', score: 2 },
+                            { label: 'Neutral / Ranging Yields', score: 0 },
+                            { label: 'Rising Real Yields (Bearish Gold)', score: -2 }
+                        ]
+                    },
+                    {
+                        id: 'gc_dxy',
+                        label: 'US Dollar Index (DXY) Trajectory',
+                        desc: 'Gold priced in USD moves opposite to DXY',
+                        options: [
+                            { label: 'Weak / Breaking Down DXY (Bullish Gold)', score: 1 },
+                            { label: 'Stable/Ranging DXY', score: 0 },
+                            { label: 'Strong / Rallying DXY (Bearish Gold)', score: -1 }
+                        ]
+                    },
+                    {
+                        id: 'gc_geopolitics',
+                        label: 'Geopolitical / Safe Haven Demand',
+                        desc: 'Global friction drives physical gold buying',
+                        options: [
+                            { label: 'High Conflict / Haven Inflows (Bullish Gold)', score: 1 },
+                            { label: 'Normal Market Environment', score: 0 }
+                        ]
+                    }
+                ],
+                events: [
+                    { id: 'fomc', name: 'FOMC Rate Decision', tier: 1 },
+                    { id: 'cpi', name: 'CPI Inflation Release', tier: 1 },
+                    { id: 'nfp', name: 'Non-Farm Payrolls (NFP)', tier: 1 },
+                    { id: 'pmi', name: 'Global Manufacturing PMI', tier: 2 }
+                ]
+            },
+            'CL': {
+                name: 'Crude Oil Futures',
+                symbol: 'CL',
+                icon: 'droplet',
+                defaultPrice: 78.50,
+                defaultEma20: 76.80,
+                defaultEMA50: 75.50,
+                defaultEMA200: 72.00,
+                defaultATR: 2.10,
+                tickSize: 0.01,
+                tickValue: 10.00,
+                pointValue: 1000.00,
+                unitLabel: 'Dollars/Barrel',
+                macroDrivers: [
+                    {
+                        id: 'cl_supply',
+                        label: 'EIA Crude Stockpiles & Inventory Trend',
+                        desc: 'Inventory draws signal tight physical market',
+                        options: [
+                            { label: 'Large Inventory Draw (Bullish Oil)', score: 2 },
+                            { label: 'Inventories Ranging', score: 0 },
+                            { label: 'Large Inventory Build (Bearish Oil)', score: -2 }
+                        ]
+                    },
+                    {
+                        id: 'cl_opec',
+                        label: 'OPEC+ Production Policy Stance',
+                        desc: 'Production cuts floor prices; quotas lift supply',
+                        options: [
+                            { label: 'Output Cuts (Bullish Oil)', score: 1 },
+                            { label: 'Policy Unchanged', score: 0 },
+                            { label: 'Phase-out Cuts / Output Increase (Bearish Oil)', score: -1 }
+                        ]
+                    },
+                    {
+                        id: 'cl_demand',
+                        label: 'Global Growth / Demand Outlook',
+                        desc: 'Economic expansion fuels crude consumption',
+                        options: [
+                            { label: 'Strong Economic PMI Data +50 (Bullish Oil)', score: 1 },
+                            { label: 'Sluggish Economic PMI Data -50 (Bearish Oil)', score: -1 }
+                        ]
+                    }
+                ],
+                events: [
+                    { id: 'eia', name: 'EIA Weekly Petroleum Status Report', tier: 1 },
+                    { id: 'opec_m', name: 'OPEC+ Minister Meeting', tier: 1 },
+                    { id: 'cpi', name: 'US CPI Inflation Data', tier: 2 },
+                    { id: 'china_data', name: 'China Industrial Production / PMI', tier: 2 }
+                ]
+            },
+            'ES': {
+                name: 'E-mini S&P 500 Futures',
+                symbol: 'ES',
+                icon: 'line-chart',
+                defaultPrice: 5500.00,
+                defaultEma20: 5460.00,
+                defaultEMA50: 5400.00,
+                defaultEMA200: 5200.00,
+                defaultATR: 52.00,
+                tickSize: 0.25,
+                tickValue: 12.50,
+                pointValue: 50.00,
+                unitLabel: 'Index Points',
+                macroDrivers: [
+                    {
+                        id: 'es_fed',
+                        label: 'Federal Reserve Policy & Liquidity',
+                        desc: 'Rate cuts and balance sheet liquidity lift multiples',
+                        options: [
+                            { label: 'Dovish Fed / Rate Cuts Ahead (Bullish Equities)', score: 2 },
+                            { label: 'Neutral / Data Dependent Fed', score: 0 },
+                            { label: 'Hawkish Fed / Higher for Longer (Bearish Equities)', score: -2 }
+                        ]
+                    },
+                    {
+                        id: 'es_earnings',
+                        label: 'Corporate Earnings & Growth Outlook',
+                        desc: 'Top 10 equities EPS growth trajectory',
+                        options: [
+                            { label: 'Beating Estimates / Guidance Raised (Bullish Equities)', score: 1 },
+                            { label: 'Mixed Earnings', score: 0 },
+                            { label: 'Earnings Degradation / Warnings (Bearish Equities)', score: -1 }
+                        ]
+                    },
+                    {
+                        id: 'es_vix',
+                        label: 'Volatility (VIX Index) Environment',
+                        desc: 'Low VIX signals stable trend; High VIX signals chop/panic',
+                        options: [
+                            { label: 'VIX Low & Falling (< 20) (Bullish Equities)', score: 1 },
+                            { label: 'VIX Elevated / Spiking (> 20) (Bearish Equities)', score: -1 }
+                        ]
+                    }
+                ],
+                events: [
+                    { id: 'fomc', name: 'FOMC Rate Decision & Presser', tier: 1 },
+                    { id: 'cpi', name: 'US CPI / PCE Inflation', tier: 1 },
+                    { id: 'nfp', name: 'Non-Farm Payrolls Report', tier: 1 },
+                    { id: 'earnings_season', name: 'Mega-Cap Earnings Cluster', tier: 2 }
+                ]
+            }
+        };
+
+        let currentAssetKey = '';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            const saved = loadAllState();
+            if (saved._lastAsset && ASSETS[saved._lastAsset]) {
+                selectAsset(saved._lastAsset);
+            }
+        });
+
+        function showAssetSelectionModal() {
+            document.getElementById('asset-modal').classList.remove('hidden');
+        }
+
+        function selectAsset(key) {
+            currentAssetKey = key;
+            const config = ASSETS[key];
+            if (!config) return;
+
+            document.getElementById('asset-modal').classList.add('hidden');
+            document.getElementById('dashboard-content').classList.remove('hidden');
+
+            ['GC', 'CL', 'ES'].forEach(k => {
+                const pill = document.getElementById(`pill-${k}`);
+                if (k === key) {
+                    pill.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all bg-slate-800 text-white border border-slate-700 shadow-sm';
+                } else {
+                    pill.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all text-slate-400 hover:text-white';
+                }
+            });
+
+            document.getElementById('active-asset-name').innerText = config.name;
+            document.getElementById('active-asset-symbol').innerText = config.symbol;
+            document.getElementById('active-asset-specs').innerText = `Tick Size: ${config.tickSize} ($${config.tickValue.toFixed(2)}) | Point Value: $${config.pointValue.toFixed(2)}`;
+            document.getElementById('atr-unit-label').innerText = config.unitLabel;
+            document.getElementById('macro-asset-tag').innerText = `${config.name} Drivers`;
+
+            const iconContainer = document.getElementById('active-asset-icon');
+            iconContainer.innerHTML = `<i data-lucide="${config.icon}" class="w-6 h-6"></i>`;
+
+            document.getElementById('input-entry-price').value = config.defaultPrice;
+            document.getElementById('input-entry-price').step = config.tickSize;
+            document.getElementById('input-ema20').value = config.defaultEma20;
+            document.getElementById('input-ema20').step = config.tickSize;
+            document.getElementById('input-ema50').value = config.defaultEMA50;
+            document.getElementById('input-ema50').step = config.tickSize;
+            document.getElementById('input-ema200').value = config.defaultEMA200;
+            document.getElementById('input-ema200').step = config.tickSize;
+            document.getElementById('input-atr').value = config.defaultATR;
+
+            buildMacroSection(config);
+            buildEventsSection(config);
+            restoreState(key);
+
+            lucide.createIcons();
+            calculate();
+        }
+
+        function buildMacroSection(config) {
+            const container = document.getElementById('macro-drivers-container');
+            container.innerHTML = '';
+
+            config.macroDrivers.forEach((driver, idx) => {
+                const div = document.createElement('div');
+                div.className = 'space-y-1 bg-slate-900/60 p-3 rounded-xl border border-slate-800';
+
+                let optionsHTML = '<option value="0" selected>— Not Assessed —</option>';
+                driver.options.forEach((opt) => {
+                    optionsHTML += `<option value="${opt.score}">${opt.label}</option>`;
+                });
+
+                div.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-slate-200">${driver.label}</label>
+                        <span class="text-[10px] text-slate-400">${driver.desc}</span>
+                    </div>
+                    <select id="macro-select-${idx}" onchange="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-medium focus:outline-none focus:border-amber-500 transition">
+                        ${optionsHTML}
+                    </select>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function buildEventsSection(config) {
+            const container = document.getElementById('events-container');
+            container.innerHTML = '';
+
+            config.events.forEach((evt) => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-slate-800 hover:border-slate-700 transition cursor-pointer';
+                div.onclick = (e) => {
+                    if (e.target.tagName !== 'INPUT') {
+                        const chk = document.getElementById(`evt-chk-${evt.id}`);
+                        chk.checked = !chk.checked;
+                        calculate();
+                    }
+                };
+
+                div.innerHTML = `
+                    <div class="space-y-0.5">
+                        <div class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                            ${evt.name}
+                        </div>
+                        <div class="text-[10px] ${evt.tier === 1 ? 'text-rose-400 font-semibold' : 'text-slate-400'}">
+                            ${evt.tier === 1 ? 'Tier 1 Event (High Volatility)' : 'Tier 2 Market Event'}
+                        </div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="evt-chk-${evt.id}" data-tier="${evt.tier}" onchange="calculate()" class="sr-only peer">
+                        <div class="w-8 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-rose-500"></div>
+                    </label>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        const STORAGE_KEY = 'disc_v45';
+
+        function saveState() {
+            if (!currentAssetKey) return;
+            const config = ASSETS[currentAssetKey];
+            const allState = loadAllState();
+            const state = {
+                capital: document.getElementById('input-capital').value,
+                riskPercent: document.getElementById('input-risk-percent').value,
+                atr: document.getElementById('input-atr').value,
+                entryPrice: document.getElementById('input-entry-price').value,
+                ema20: document.getElementById('input-ema20').value,
+                ema50: document.getElementById('input-ema50').value,
+                ema200: document.getElementById('input-ema200').value,
+                techTrend: document.getElementById('tech-trend').value,
+                techMa: document.getElementById('tech-ma').value,
+                techAtKeyLevel: document.getElementById('tech-at-key-level').checked,
+                macro: {},
+                events: {}
+            };
+            config.macroDrivers.forEach((_, idx) => {
+                const sel = document.getElementById(`macro-select-${idx}`);
+                if (sel) state.macro[idx] = sel.value;
+            });
+            config.events.forEach(evt => {
+                const chk = document.getElementById(`evt-chk-${evt.id}`);
+                if (chk) state.events[evt.id] = chk.checked;
+            });
+            allState[currentAssetKey] = state;
+            allState._lastAsset = currentAssetKey;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(allState));
+        }
+
+        function loadAllState() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+            } catch { return {}; }
+        }
+
+        function restoreState(key) {
+            const allState = loadAllState();
+            const state = allState[key];
+            if (!state) return;
+            const config = ASSETS[key];
+            document.getElementById('input-capital').value = state.capital ?? 100000;
+            document.getElementById('input-risk-percent').value = state.riskPercent ?? 1.0;
+            document.getElementById('input-atr').value = state.atr ?? config.defaultATR;
+            document.getElementById('input-entry-price').value = state.entryPrice ?? config.defaultPrice;
+            document.getElementById('input-ema20').value = state.ema20 ?? config.defaultEma20;
+            document.getElementById('input-ema50').value = state.ema50 ?? config.defaultEMA50;
+            document.getElementById('input-ema200').value = state.ema200 ?? config.defaultEMA200;
+            document.getElementById('tech-trend').value = state.techTrend ?? 'BULLISH';
+            document.getElementById('tech-ma').value = state.techMa ?? 'SUPPORT';
+            document.getElementById('tech-at-key-level').checked = state.techAtKeyLevel ?? false;
+            if (state.macro) {
+                Object.keys(state.macro).forEach(idx => {
+                    const sel = document.getElementById(`macro-select-${idx}`);
+                    if (sel) sel.value = state.macro[idx];
+                });
+            }
+            if (state.events) {
+                Object.keys(state.events).forEach(id => {
+                    const chk = document.getElementById(`evt-chk-${id}`);
+                    if (chk) chk.checked = state.events[id];
+                });
+            }
+        }
+
+        function calculate() {
+            if (!currentAssetKey) return;
+            const config = ASSETS[currentAssetKey];
+
+            const capital = parseFloat(document.getElementById('input-capital').value) || 100000;
+            const baseRiskPct = parseFloat(document.getElementById('input-risk-percent').value) || 1.0;
+            const atr = parseFloat(document.getElementById('input-atr').value) || config.defaultATR;
+            const entryPrice = parseFloat(document.getElementById('input-entry-price').value) || config.defaultPrice;
+            const ema20 = parseFloat(document.getElementById('input-ema20').value) || config.defaultEma20;
+            const ema50 = parseFloat(document.getElementById('input-ema50').value) || config.defaultEMA50;
+            const ema200 = parseFloat(document.getElementById('input-ema200').value) || config.defaultEMA200;
+
+            // 1. REGIME FILTER DETERMINATION (PRICE VS 20 EMA)
+            const regime = (entryPrice >= ema20) ? 'BULLISH' : 'BEARISH';
+
+            // MA ALIGNMENT CHECK: 20>50>200 for STRONG, else cap at WEAK
+            const maAligned = (regime === 'BULLISH')
+                ? (ema20 > ema50 && ema50 > ema200)
+                : (ema20 < ema50 && ema50 < ema200);
+
+            // Render Regime Status Bar
+            const regimeBar = document.getElementById('regime-status-bar');
+            const regimeText = document.getElementById('regime-status-text');
+            const regimeBadge = document.getElementById('regime-badge');
+
+            if (regime === 'BULLISH') {
+                regimeBar.className = 'p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 flex items-center justify-between text-xs transition-all';
+                regimeText.innerHTML = `<i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i> Regime: BULLISH (Price Above 20 EMA) <span class="text-[10px] ${maAligned ? 'text-emerald-400/70' : 'text-amber-400/70'}">[MAs: ${maAligned ? 'Aligned' : 'Not Aligned'}]</span>`;
+                regimeBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold bg-emerald-500/20 border border-emerald-500/30 text-emerald-300';
+                regimeBadge.innerText = 'BUY / LONG REGIME ONLY';
+            } else {
+                regimeBar.className = 'p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 flex items-center justify-between text-xs transition-all';
+                regimeText.innerHTML = `<i data-lucide="trending-down" class="w-4 h-4 text-rose-400"></i> Regime: BEARISH (Price Below 20 EMA) <span class="text-[10px] ${maAligned ? 'text-rose-400/70' : 'text-amber-400/70'}">[MAs: ${maAligned ? 'Aligned' : 'Not Aligned'}]</span>`;
+                regimeBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold bg-rose-500/20 border border-rose-500/30 text-rose-300';
+                regimeBadge.innerText = 'SELL / SHORT REGIME ONLY';
+            }
+            lucide.createIcons();
+
+            // 2. MACRO SCORE
+            let rawMacro = 0;
+            config.macroDrivers.forEach((_, idx) => {
+                const sel = document.getElementById(`macro-select-${idx}`);
+                if (sel) rawMacro += parseInt(sel.value, 10);
+            });
+
+            // If Regime is Bullish, positive macro is good. If Bearish, negative macro is good.
+            let directionalMacroScore = (regime === 'BULLISH') ? rawMacro : -rawMacro;
+
+            // 3. TECHNICAL SCORE
+            let directionalTechScore = 0;
+            const trendState = document.getElementById('tech-trend').value;
+            const maState = document.getElementById('tech-ma').value;
+            const atKeyLevel = document.getElementById('tech-at-key-level').checked;
+
+            if (regime === 'BULLISH') {
+                if (trendState === 'BULLISH') directionalTechScore += 3;
+                if (trendState === 'BEARISH') directionalTechScore -= 3;
+            } else { // BEARISH
+                if (trendState === 'BEARISH') directionalTechScore += 3;
+                if (trendState === 'BULLISH') directionalTechScore -= 3;
+            }
+
+            if (maState === 'SUPPORT') directionalTechScore += 2;
+            if (maState === 'BREAKOUT') directionalTechScore += 1;
+            if (maState === 'EXTENDED') directionalTechScore -= 2;
+
+            if (atKeyLevel) directionalTechScore -= 1.5;
+
+            // Combined Net Score
+            const netScore = directionalMacroScore + directionalTechScore;
+
+            const macroRawMin = config.macroDrivers.reduce((s, d) => s + Math.min(...d.options.map(o => o.score)), 0);
+            const macroRawMax = config.macroDrivers.reduce((s, d) => s + Math.max(...d.options.map(o => o.score)), 0);
+            const macroAbsMax = Math.max(Math.abs(macroRawMin), Math.abs(macroRawMax));
+            const minNetScore = -macroAbsMax - 6.5;
+            const maxNetScore = macroAbsMax + 5;
+            const convictionPercent = Math.max(0, Math.min(100, Math.round(((netScore - minNetScore) / (maxNetScore - minNetScore)) * 100)));
+
+            // 4. EVENT RISK & DE-RISKING
+            let activeEventsCount = 0;
+            let tier1EventsCount = 0;
+
+            config.events.forEach((evt) => {
+                const chk = document.getElementById(`evt-chk-${evt.id}`);
+                if (chk && chk.checked) {
+                    activeEventsCount++;
+                    if (evt.tier === 1) tier1EventsCount++;
+                }
+            });
+
+            let eventRiskMultiplier = 1.0;
+            let slAtrMultiple = 1.0;
+
+            const badge = document.getElementById('event-risk-badge');
+            const alertBox = document.getElementById('derisking-alert');
+            const alertText = document.getElementById('derisking-alert-text');
+
+            if (activeEventsCount >= 2 || tier1EventsCount >= 1) {
+                eventRiskMultiplier = 0.5;
+                slAtrMultiple = 1.25;
+                badge.innerText = 'HIGH EVENT RISK (DE-RISKED)';
+                badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20';
+                alertBox.classList.remove('hidden');
+                alertText.innerText = `Aggressive De-risking Active: ${activeEventsCount} upcoming macro event(s) detected. Risk halved to protect against event volatility.`;
+            } else if (activeEventsCount === 1) {
+                eventRiskMultiplier = 0.75;
+                badge.innerText = 'MODERATE EVENT RISK';
+                badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20';
+                alertBox.classList.remove('hidden');
+                alertText.innerText = `Moderate Event Risk Active: 1 upcoming event. Risk scaled down by 25%.`;
+            } else {
+                badge.innerText = 'LOW EVENT RISK';
+                badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+                alertBox.classList.add('hidden');
+            }
+
+            // 5. 5-TIER DECISION SIGNAL LOGIC BASED ON 20 EMA REGIME
+            const outputCard = document.getElementById('output-card');
+            const actionText = document.getElementById('output-action-text');
+            const reasoning = document.getElementById('output-reasoning');
+            const convictionBadge = document.getElementById('conviction-badge');
+            const convictionBar = document.getElementById('conviction-bar');
+            const convictionScoreText = document.getElementById('conviction-score-text');
+
+            let signalTier = 'WAIT';
+            let signalMultiplier = 1.0;
+            const dir = (regime === 'BULLISH') ? 'LONG' : 'SELL';
+
+            if (netScore < 0) {
+                signalTier = 'WAIT';
+            } else if (convictionPercent > 70 && maAligned) {
+                signalTier = `STRONG_${dir}`;
+            } else {
+                signalTier = `WEAK_${dir}`;
+            }
+
+            // UI Rendering
+            switch (signalTier) {
+                case 'STRONG_LONG':
+                    signalMultiplier = 1.0;
+                    outputCard.className = 'bg-slate-900 border-2 border-emerald-500 rounded-2xl p-6 shadow-2xl shadow-emerald-500/10 transition-all';
+                    actionText.className = 'text-3xl sm:text-4xl font-black tracking-tight text-emerald-400';
+                    actionText.innerText = 'STRONG BUY (LONG)';
+                    reasoning.innerText = 'Price above 20 EMA (Bullish Regime) with strong macro and technical alignment.';
+                    convictionBar.className = 'bg-emerald-500 h-2 rounded-full transition-all duration-500';
+                    break;
+
+                case 'WEAK_LONG':
+                    signalMultiplier = 0.75;
+                    outputCard.className = 'bg-slate-900 border-2 border-emerald-500/50 rounded-2xl p-6 shadow-lg transition-all';
+                    actionText.className = 'text-3xl sm:text-4xl font-black tracking-tight text-emerald-300/80';
+                    actionText.innerText = 'WEAK BUY (LONG)';
+                    reasoning.innerText = 'Bullish regime confirmed. Moderate confluence warrants a scaled-down position.';
+                    convictionBar.className = 'bg-emerald-400/70 h-2 rounded-full transition-all duration-500';
+                    break;
+
+                case 'STRONG_SELL':
+                    signalMultiplier = 1.0;
+                    outputCard.className = 'bg-slate-900 border-2 border-rose-500 rounded-2xl p-6 shadow-2xl shadow-rose-500/10 transition-all';
+                    actionText.className = 'text-3xl sm:text-4xl font-black tracking-tight text-rose-500';
+                    actionText.innerText = 'STRONG SHORT';
+                    reasoning.innerText = 'Price below 20 EMA (Bearish Regime) with strong negative macro and technical alignment.';
+                    convictionBar.className = 'bg-rose-500 h-2 rounded-full transition-all duration-500';
+                    break;
+
+                case 'WEAK_SELL':
+                    signalMultiplier = 0.75;
+                    outputCard.className = 'bg-slate-900 border-2 border-rose-500/50 rounded-2xl p-6 shadow-lg transition-all';
+                    actionText.className = 'text-3xl sm:text-4xl font-black tracking-tight text-rose-300/80';
+                    actionText.innerText = 'WEAK SHORT';
+                    reasoning.innerText = 'Bearish regime confirmed. Moderate confluence warrants a scaled-down short position.';
+                    convictionBar.className = 'bg-rose-400/70 h-2 rounded-full transition-all duration-500';
+                    break;
+
+                default: // WAIT
+                    signalMultiplier = 0.0;
+                    outputCard.className = 'bg-cardbg border-2 border-slate-700 rounded-2xl p-6 shadow-xl transition-all';
+                    actionText.className = 'text-3xl sm:text-4xl font-black tracking-tight text-amber-400';
+                    actionText.innerText = 'STAND ASIDE';
+                    reasoning.innerText = 'Inputs do not show sufficient conviction in the direction of the 20 EMA trend regime.';
+                    convictionBar.className = 'bg-amber-500 h-2 rounded-full transition-all duration-500';
+                    break;
+            }
+
+            convictionBadge.innerText = `Conviction: ${convictionPercent}%`;
+            convictionBar.style.width = `${convictionPercent}%`;
+            convictionScoreText.innerText = `${netScore > 0 ? '+' : ''}${netScore.toFixed(1)} Net Score`;
+
+            // 6. POSITION SIZING, LEVERAGE RATIO & CALCULATED LEVELS
+            const effectiveRiskPct = baseRiskPct * eventRiskMultiplier * signalMultiplier;
+            const maxDollarRisk = capital * (effectiveRiskPct / 100);
+
+            const slPoints = atr * slAtrMultiple;
+            const slDollarPerContract = slPoints * config.pointValue;
+
+            let contracts = 0;
+            if (slDollarPerContract > 0 && signalTier !== 'WAIT') {
+                contracts = Math.floor(maxDollarRisk / slDollarPerContract);
+            }
+
+            const actualDollarRisk = contracts * slDollarPerContract;
+            const notionalValue = contracts * entryPrice * config.pointValue;
+
+            // LEVERAGE RATIO COMPUTATION (Notional Exposure / Total Capital)
+            const leverageRatio = capital > 0 ? (notionalValue / capital) : 0;
+
+            // DOM RENDERING FOR LEVERAGE METRICS
+            const levText = `${leverageRatio.toFixed(2)}x`;
+            document.getElementById('stat-leverage').innerText = levText;
+            document.getElementById('section-leverage-ratio').innerText = levText;
+
+            const levBadge = document.getElementById('leverage-status-badge');
+            if (leverageRatio === 0) {
+                levBadge.innerText = 'NO EXPOSURE';
+                levBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700';
+            } else if (leverageRatio <= 3.5) {
+                levBadge.innerText = 'LOW LEVERAGE';
+                levBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+            } else if (leverageRatio <= 7.0) {
+                levBadge.innerText = 'MODERATE LEVERAGE';
+                levBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20';
+            } else {
+                levBadge.innerText = 'HIGH LEVERAGE (HIGH REGIME VOLATILITY)';
+                levBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 font-bold';
+            }
+
+            const tp1Points = atr * 1.5;
+            const tp2Points = atr * 3.0;
+
+            let slLevel = 0;
+            let tp1Level = 0;
+            let tp2Level = 0;
+
+            if (regime === 'BULLISH') {
+                slLevel = entryPrice - slPoints;
+                tp1Level = entryPrice + tp1Points;
+                tp2Level = entryPrice + tp2Points;
+            } else { // BEARISH
+                slLevel = entryPrice + slPoints;
+                tp1Level = entryPrice - tp1Points;
+                tp2Level = entryPrice - tp2Points;
+            }
+
+            const tp1Gain = (contracts * 0.5) * (tp1Points * config.pointValue);
+            const tp2Gain = (contracts * 0.5) * (tp2Points * config.pointValue);
+
+            const tp1R = tp1Points / slPoints;
+            const tp2R = tp2Points / slPoints;
+            const blendedR = (tp1R + tp2R) / 2;
+            const winRate = 0.40;
+            const evPerTrade = actualDollarRisk * (winRate * blendedR - (1 - winRate));
+
+            // DOM RENDERING
+            document.getElementById('stat-capital').innerText = `$${capital.toLocaleString()}`;
+            document.getElementById('stat-base-risk').innerText = `${baseRiskPct.toFixed(2)}% ($${(capital * baseRiskPct / 100).toLocaleString()})`;
+            document.getElementById('stat-effective-risk').innerText = `${effectiveRiskPct.toFixed(2)}% ($${maxDollarRisk.toLocaleString()})`;
+
+            document.getElementById('out-position-contracts').innerText = `${contracts} ${contracts === 1 ? 'Contract' : 'Contracts'}`;
+            document.getElementById('out-contract-value').innerText = `Notional Exposure: $${Math.round(notionalValue).toLocaleString()}`;
+            document.getElementById('out-dollar-risk').innerText = `$${actualDollarRisk.toFixed(2)}`;
+            document.getElementById('out-risk-percentage').innerText = `${((actualDollarRisk / capital) * 100).toFixed(2)}% of Account`;
+
+            document.getElementById('out-level-entry').innerText = entryPrice.toFixed(2);
+            document.getElementById('out-level-sl').innerText = slLevel.toFixed(2);
+            document.getElementById('out-sl-ticks').innerText = `${slPoints.toFixed(2)} pts (${Math.round(slPoints / config.tickSize)} ticks)`;
+            document.getElementById('sl-distance-label').innerText = `${slAtrMultiple.toFixed(2)}x ATR Buffer ($${Math.round(slDollarPerContract)}/contract)`;
+
+            document.getElementById('out-level-tp1').innerText = tp1Level.toFixed(2);
+            document.getElementById('out-tp1-gain').innerText = `+$${tp1Gain.toFixed(2)} (50% scale)`;
+
+            document.getElementById('out-level-tp2').innerText = tp2Level.toFixed(2);
+            document.getElementById('out-tp2-gain').innerText = `+$${tp2Gain.toFixed(2)} (50% runner)`;
+
+            document.getElementById('out-rr-breakdown').innerHTML = `
+                <span>TP1: ${tp1R.toFixed(2)}R</span>
+                <span class="text-slate-600">|</span>
+                <span>TP2: ${tp2R.toFixed(2)}R</span>
+                <span class="text-slate-600">|</span>
+                <span>Blended: ${blendedR.toFixed(2)}R</span>
+            `;
+
+            const evEl = document.getElementById('out-ev-value');
+            if (evPerTrade >= 0) {
+                evEl.className = 'text-sm font-bold text-emerald-400 font-mono mt-0.5';
+                evEl.innerText = `+$${evPerTrade.toFixed(2)} / trade`;
+            } else {
+                evEl.className = 'text-sm font-bold text-rose-400 font-mono mt-0.5';
+                evEl.innerText = `-$${Math.abs(evPerTrade).toFixed(2)} / trade`;
+            }
+            saveState();
+        }
+    </script>
+</body>
+</html>
