@@ -222,6 +222,16 @@
                             </div>
                         </div>
 
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Price-to-EMA Filter (% of ATR)</label>
+                                <input type="number" id="input-ema-filter-pct" value="30" step="5" min="0" max="100" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500 transition">
+                            </div>
+                            <div class="flex items-end pb-1">
+                                <span class="text-[10px] text-slate-400 leading-tight">If price is within this % of Daily ATR from the 20 EMA, the system stands aside. Set to 0 to disable.</span>
+                            </div>
+                        </div>
+
                         <!-- ACCOUNT LEVERAGE READOUT PANEL -->
                         <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
                             <div class="flex items-center gap-2">
@@ -283,7 +293,6 @@
                                 <select id="tech-ma" onchange="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-medium focus:outline-none focus:border-amber-500 transition">
                                     <option value="SUPPORT">Pullback to Moving Average</option>
                                     <option value="BREAKOUT">Breaking Out of Key Structural Level</option>
-                                    <option value="EXTENDED">Overextended / Far from Moving Averages (>2xATR)</option>
                                 </select>
                             </div>
                         </div>
@@ -739,6 +748,7 @@
                 ema20: document.getElementById('input-ema20').value,
                 ema50: document.getElementById('input-ema50').value,
                 ema200: document.getElementById('input-ema200').value,
+                emaFilterPct: document.getElementById('input-ema-filter-pct').value,
                 techTrend: document.getElementById('tech-trend').value,
                 techMa: document.getElementById('tech-ma').value,
                 techAtKeyLevel: document.getElementById('tech-at-key-level').checked,
@@ -776,6 +786,7 @@
             document.getElementById('input-ema20').value = state.ema20 ?? config.defaultEma20;
             document.getElementById('input-ema50').value = state.ema50 ?? config.defaultEMA50;
             document.getElementById('input-ema200').value = state.ema200 ?? config.defaultEMA200;
+            document.getElementById('input-ema-filter-pct').value = state.emaFilterPct ?? 30;
             document.getElementById('tech-trend').value = state.techTrend ?? 'BULLISH';
             document.getElementById('tech-ma').value = state.techMa ?? 'SUPPORT';
             document.getElementById('tech-at-key-level').checked = state.techAtKeyLevel ?? false;
@@ -804,6 +815,7 @@
             const ema20 = parseFloat(document.getElementById('input-ema20').value) || config.defaultEma20;
             const ema50 = parseFloat(document.getElementById('input-ema50').value) || config.defaultEMA50;
             const ema200 = parseFloat(document.getElementById('input-ema200').value) || config.defaultEMA200;
+            const emaFilterPct = parseFloat(document.getElementById('input-ema-filter-pct').value) || 0;
 
             // 1. REGIME FILTER DETERMINATION (PRICE VS 20 EMA)
             const regime = (entryPrice >= ema20) ? 'BULLISH' : 'BEARISH';
@@ -813,6 +825,15 @@
                 ? (ema20 > ema50 && ema50 > ema200)
                 : (ema20 < ema50 && ema50 < ema200);
 
+            // PRICE-TO-EMA DISTANCE FILTER
+            const emaDistance = Math.abs(entryPrice - ema20);
+            const emaDistancePct = atr > 0 ? (emaDistance / atr) * 100 : 0;
+            const emaFilterTriggered = emaFilterPct > 0 && emaDistancePct < emaFilterPct;
+
+            // AUTO-EXTENDED FLAG
+            const extended = atr > 0 && emaDistance > 2 * atr;
+            const extendedMultiple = extended ? (emaDistance / atr).toFixed(1) : null;
+
             // Render Regime Status Bar
             const regimeBar = document.getElementById('regime-status-bar');
             const regimeText = document.getElementById('regime-status-text');
@@ -820,12 +841,12 @@
 
             if (regime === 'BULLISH') {
                 regimeBar.className = 'p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 flex items-center justify-between text-xs transition-all';
-                regimeText.innerHTML = `<i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i> Regime: BULLISH (Price Above 20 EMA) <span class="text-[10px] ${maAligned ? 'text-emerald-400/70' : 'text-amber-400/70'}">[MAs: ${maAligned ? 'Aligned' : 'Not Aligned'}]</span>`;
+                regimeText.innerHTML = `<i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i> Regime: BULLISH (Price Above 20 EMA) <span class="text-[10px] ${maAligned ? 'text-emerald-400/70' : 'text-amber-400/70'}">[MAs: ${maAligned ? 'Aligned' : 'Not Aligned'}]</span> <span class="text-[10px] ${emaFilterTriggered ? 'text-amber-400/90 font-semibold' : 'text-slate-500'}">[EMA Filter: ${emaFilterPct}%${emaFilterTriggered ? ' (Active)' : ''}]</span>${extended ? ` <span class="text-[10px] text-amber-400/90 font-semibold">[EXTENDED: ${extendedMultiple}x ATR]</span>` : ''}`;
                 regimeBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold bg-emerald-500/20 border border-emerald-500/30 text-emerald-300';
                 regimeBadge.innerText = 'BUY / LONG REGIME ONLY';
             } else {
                 regimeBar.className = 'p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 flex items-center justify-between text-xs transition-all';
-                regimeText.innerHTML = `<i data-lucide="trending-down" class="w-4 h-4 text-rose-400"></i> Regime: BEARISH (Price Below 20 EMA) <span class="text-[10px] ${maAligned ? 'text-rose-400/70' : 'text-amber-400/70'}">[MAs: ${maAligned ? 'Aligned' : 'Not Aligned'}]</span>`;
+                regimeText.innerHTML = `<i data-lucide="trending-down" class="w-4 h-4 text-rose-400"></i> Regime: BEARISH (Price Below 20 EMA) <span class="text-[10px] ${maAligned ? 'text-rose-400/70' : 'text-amber-400/70'}">[MAs: ${maAligned ? 'Aligned' : 'Not Aligned'}]</span> <span class="text-[10px] ${emaFilterTriggered ? 'text-amber-400/90 font-semibold' : 'text-slate-500'}">[EMA Filter: ${emaFilterPct}%${emaFilterTriggered ? ' (Active)' : ''}]</span>${extended ? ` <span class="text-[10px] text-amber-400/90 font-semibold">[EXTENDED: ${extendedMultiple}x ATR]</span>` : ''}`;
                 regimeBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold bg-rose-500/20 border border-rose-500/30 text-rose-300';
                 regimeBadge.innerText = 'SELL / SHORT REGIME ONLY';
             }
@@ -857,7 +878,7 @@
 
             if (maState === 'SUPPORT') directionalTechScore += 2;
             if (maState === 'BREAKOUT') directionalTechScore += 1;
-            if (maState === 'EXTENDED') directionalTechScore -= 2;
+            if (extended) directionalTechScore -= 2;
 
             if (atKeyLevel) directionalTechScore -= 1.5;
 
@@ -922,6 +943,8 @@
             const dir = (regime === 'BULLISH') ? 'LONG' : 'SELL';
 
             if (netScore < 0) {
+                signalTier = 'WAIT';
+            } else if (emaFilterTriggered) {
                 signalTier = 'WAIT';
             } else if (convictionPercent > 70 && maAligned) {
                 signalTier = `STRONG_${dir}`;
