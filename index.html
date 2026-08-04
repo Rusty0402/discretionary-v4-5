@@ -43,7 +43,7 @@
                 </div>
                 <div>
                     <h1 class="font-bold text-lg tracking-tight text-white flex items-center gap-2">
-                        MACRO-TREND <span class="text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">DISCRETIONARY v4.5 StoPanic</span>
+                        MACRO-TREND <span class="text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">WORKSTATION v5 StoPanic</span>
                     </h1>
                     <p class="text-xs text-slate-400">Futures Decision & Position Sizing Engine</p>
                 </div>
@@ -169,6 +169,17 @@
                 </div>
             </div>
 
+            <!-- V5: CHART WORKSPACE (hidden on mobile) -->
+            <div id="chart-workspace" class="bg-cardbg border border-borderbg rounded-2xl p-4 sm:p-5 shadow-sm space-y-3 hidden md:block">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                        <i data-lucide="line-chart" class="w-4 h-4 text-cyan-400"></i> Daily Chart & Structure
+                    </h3>
+                    <span class="text-[10px] text-slate-500">Powered by TradingView</span>
+                </div>
+                <div id="chart-container" style="height: 350px;"></div>
+            </div>
+
             <!-- DASHBOARD GRID LAYOUT -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
@@ -195,7 +206,10 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-400 mb-1">Daily 14-ATR (<span id="atr-unit-label">Points</span>)</label>
-                                <input type="number" id="input-atr" value="25.0" step="0.1" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500 transition">
+                                <div class="flex items-center gap-2">
+                                    <input type="number" id="input-atr" value="25.0" step="0.1" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-amber-500 transition">
+                                    <span id="vol-regime-badge" class="text-[10px] font-mono px-2 py-1 rounded whitespace-nowrap bg-slate-800 text-slate-400 border border-slate-700">NORMAL</span>
+                                </div>
                             </div>
                         </div>
 
@@ -297,15 +311,30 @@
                             </div>
                         </div>
 
-                        <div class="pt-2 flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-slate-800">
+                        <div class="pt-2 bg-slate-900/50 p-3 rounded-xl border border-slate-800 space-y-2">
                             <div>
-                                <div class="text-xs font-medium text-slate-200">Sitting Directly at Major Key Level</div>
-                                <div class="text-[11px] text-slate-400">Penalizes score if buying directly into resistance / selling into support</div>
+                                <div class="text-xs font-medium text-slate-200">Support & Resistance Zones</div>
+                                <div class="text-[11px] text-slate-400">Penalty if trading into a zone. Proximity: within 0.5x ATR of zone price.</div>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" id="tech-at-key-level" onchange="calculate()" class="sr-only peer">
-                                <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
-                            </label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="zones-container">
+                                <div class="space-y-1">
+                                    <label class="block text-[10px] font-medium text-emerald-400">Support 1</label>
+                                    <input type="number" id="zone-supp-1" step="0.10" oninput="calculate()" placeholder="—" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500 transition">
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="block text-[10px] font-medium text-rose-400">Resistance 1</label>
+                                    <input type="number" id="zone-res-1" step="0.10" oninput="calculate()" placeholder="—" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-rose-500 transition">
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="block text-[10px] font-medium text-emerald-400">Support 2</label>
+                                    <input type="number" id="zone-supp-2" step="0.10" oninput="calculate()" placeholder="—" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500 transition">
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="block text-[10px] font-medium text-rose-400">Resistance 2</label>
+                                    <input type="number" id="zone-res-2" step="0.10" oninput="calculate()" placeholder="—" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-rose-500 transition">
+                                </div>
+                            </div>
+                            <div id="zone-penalty-display" class="text-[10px] text-slate-500 font-mono pt-1"></div>
                         </div>
                     </div>
 
@@ -673,6 +702,7 @@
 
             lucide.createIcons();
             calculate();
+            renderTradingViewWidget();
         }
 
         function buildMacroSection(config) {
@@ -734,7 +764,28 @@
             });
         }
 
-        const STORAGE_KEY = 'disc_v45';
+        const STORAGE_KEY = 'disc_v5';
+        const OLD_STORAGE_KEY = 'disc_v45';
+
+        // V5 MIGRATION: copy V4.5 state to V5 key, add empty chart data
+        (function migrateV45ToV5() {
+            try {
+                const oldState = localStorage.getItem(OLD_STORAGE_KEY);
+                const newState = localStorage.getItem(STORAGE_KEY);
+                if (oldState && !newState) {
+                    const parsed = JSON.parse(oldState);
+                    Object.keys(parsed).forEach(k => {
+                        if (k !== '_lastAsset' && parsed[k] && typeof parsed[k] === 'object') {
+                            if (!parsed[k].zones) parsed[k].zones = { supp1: '', supp2: '', res1: '', res2: '' };
+                        }
+                    });
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+                    localStorage.removeItem(OLD_STORAGE_KEY);
+                }
+            } catch (e) {
+                // Migration failed silently — V5 starts fresh
+            }
+        })();
 
         function saveState() {
             if (!currentAssetKey) return;
@@ -751,7 +802,12 @@
                 emaFilterPct: document.getElementById('input-ema-filter-pct').value,
                 techTrend: document.getElementById('tech-trend').value,
                 techMa: document.getElementById('tech-ma').value,
-                techAtKeyLevel: document.getElementById('tech-at-key-level').checked,
+                zones: {
+                    supp1: document.getElementById('zone-supp-1').value,
+                    supp2: document.getElementById('zone-supp-2').value,
+                    res1: document.getElementById('zone-res-1').value,
+                    res2: document.getElementById('zone-res-2').value
+                },
                 macro: {},
                 events: {}
             };
@@ -789,7 +845,12 @@
             document.getElementById('input-ema-filter-pct').value = state.emaFilterPct ?? 30;
             document.getElementById('tech-trend').value = state.techTrend ?? 'BULLISH';
             document.getElementById('tech-ma').value = state.techMa ?? 'SUPPORT';
-            document.getElementById('tech-at-key-level').checked = state.techAtKeyLevel ?? false;
+            if (state.zones) {
+                document.getElementById('zone-supp-1').value = state.zones.supp1 ?? '';
+                document.getElementById('zone-supp-2').value = state.zones.supp2 ?? '';
+                document.getElementById('zone-res-1').value = state.zones.res1 ?? '';
+                document.getElementById('zone-res-2').value = state.zones.res2 ?? '';
+            }
             if (state.macro) {
                 Object.keys(state.macro).forEach(idx => {
                     const sel = document.getElementById(`macro-select-${idx}`);
@@ -802,6 +863,7 @@
                     if (chk) chk.checked = state.events[id];
                 });
             }
+            // V5.3: Restore chart handled by selectAsset() via renderTradingViewWidget()
         }
 
         function calculate() {
@@ -833,6 +895,28 @@
             // AUTO-EXTENDED FLAG
             const extended = atr > 0 && emaDistance > 2 * atr;
             const extendedMultiple = extended ? (emaDistance / atr).toFixed(1) : null;
+
+            // V5.1: VOLATILITY REGIME (display only)
+            const atrPercent = entryPrice > 0 ? (atr / entryPrice) * 100 : 0;
+            let volRegime = 'NORMAL';
+            let volRegimeColor = 'slate';
+            if (atrPercent < 1.0) { volRegime = 'LOW VOL'; volRegimeColor = 'emerald'; }
+            else if (atrPercent < 2.0) { volRegime = 'NORMAL'; volRegimeColor = 'slate'; }
+            else if (atrPercent < 4.0) { volRegime = 'HIGH VOL'; volRegimeColor = 'amber'; }
+            else { volRegime = 'EXTREME VOL'; volRegimeColor = 'rose'; }
+
+            // Render vol regime badge
+            const volBadge = document.getElementById('vol-regime-badge');
+            if (volBadge) {
+                volBadge.innerText = `${volRegime} (${atrPercent.toFixed(2)}%)`;
+                const colorMap = {
+                    emerald: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+                    slate: 'bg-slate-800 text-slate-400 border-slate-700',
+                    amber: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+                    rose: 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                };
+                volBadge.className = `text-[10px] font-mono px-2 py-1 rounded whitespace-nowrap ${colorMap[volRegimeColor]}`;
+            }
 
             // Render Regime Status Bar
             const regimeBar = document.getElementById('regime-status-bar');
@@ -866,7 +950,6 @@
             let directionalTechScore = 0;
             const trendState = document.getElementById('tech-trend').value;
             const maState = document.getElementById('tech-ma').value;
-            const atKeyLevel = document.getElementById('tech-at-key-level').checked;
 
             if (regime === 'BULLISH') {
                 if (trendState === 'BULLISH') directionalTechScore += 3;
@@ -880,7 +963,48 @@
             if (maState === 'BREAKOUT') directionalTechScore += 1;
             if (extended) directionalTechScore -= 2;
 
-            if (atKeyLevel) directionalTechScore -= 1.5;
+            // V5.2: S/R ZONE PENALTY
+            // Penalty if trading INTO a zone (BULLISH + RESISTANCE, BEARISH + SUPPORT)
+            // Proximity threshold: 0.5 x ATR
+            const zoneProximity = atr * 0.5;
+            const zones = [
+                { price: parseFloat(document.getElementById('zone-supp-1').value), type: 'SUPPORT' },
+                { price: parseFloat(document.getElementById('zone-supp-2').value), type: 'SUPPORT' },
+                { price: parseFloat(document.getElementById('zone-res-1').value),  type: 'RESISTANCE' },
+                { price: parseFloat(document.getElementById('zone-res-2').value),  type: 'RESISTANCE' }
+            ].filter(z => !isNaN(z.price) && z.price > 0);
+
+            let zonePenalty = 0;
+            const activeZones = [];
+            zones.forEach(z => {
+                const dist = Math.abs(entryPrice - z.price);
+                if (dist <= zoneProximity) {
+                    // Going into the zone?
+                    const goingInto = (regime === 'BULLISH' && z.type === 'RESISTANCE') ||
+                                       (regime === 'BEARISH' && z.type === 'SUPPORT');
+                    if (goingInto) {
+                        zonePenalty += 1.5;
+                        activeZones.push(`${z.type} @ ${z.price} (going into)`);
+                    } else {
+                        activeZones.push(`${z.type} @ ${z.price} (with trend)`);
+                    }
+                }
+            });
+            directionalTechScore -= zonePenalty;
+
+            // Update zone penalty display
+            const zoneDisplay = document.getElementById('zone-penalty-display');
+            if (zoneDisplay) {
+                if (activeZones.length === 0) {
+                    zoneDisplay.innerText = '';
+                } else {
+                    const penaltyStr = zonePenalty > 0 ? ` [−${zonePenalty} tech score]` : ' [no penalty]';
+                    zoneDisplay.innerText = `At zones: ${activeZones.join(', ')}${penaltyStr}`;
+                    zoneDisplay.className = zonePenalty > 0
+                        ? 'text-[10px] text-amber-400/90 font-mono pt-1'
+                        : 'text-[10px] text-emerald-400/70 font-mono pt-1';
+                }
+            }
 
             // Combined Net Score
             const netScore = directionalMacroScore + directionalTechScore;
@@ -1105,7 +1229,86 @@
                 evEl.className = 'text-sm font-bold text-rose-400 font-mono mt-0.5';
                 evEl.innerText = `-$${Math.abs(evPerTrade).toFixed(2)} / trade`;
             }
+
             saveState();
+        }
+
+        // ================================================================
+        // V5.3: TRADINGVIEW WIDGET
+        // ================================================================
+        const WIDGET_SYMBOLS = {
+            'GC': 'OANDA:XAUUSD|1D',
+            'CL': 'TVC:USOIL|1D',
+            'ES': 'DARWINEX:SP500|1D'
+        };
+
+        function renderTradingViewWidget() {
+            const container = document.getElementById('chart-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const symbol = WIDGET_SYMBOLS[currentAssetKey];
+            if (!symbol) {
+                container.innerHTML = '<div class="flex items-center justify-center h-full text-slate-500 text-sm">Select an instrument to view chart</div>';
+                return;
+            }
+
+            const widgetContainer = document.createElement('div');
+            widgetContainer.className = 'tradingview-widget-container';
+            widgetContainer.style.height = '100%';
+            widgetContainer.style.width = '100%';
+
+            const widget = document.createElement('div');
+            widget.className = 'tradingview-widget-container__widget';
+            widget.style.height = '100%';
+            widgetContainer.appendChild(widget);
+
+            const copyright = document.createElement('div');
+            copyright.className = 'tradingview-widget-copyright';
+            copyright.innerHTML = '<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank"><span class="blue-text">Market data by TradingView</span></a>';
+            widgetContainer.appendChild(copyright);
+
+            const config = {
+                "autosize": true,
+                "symbol": symbol.split('|')[0],
+                "interval": "D",
+                "timezone": "Etc/UTC",
+                "theme": "dark",
+                "style": "1",
+                "locale": "en",
+                "toolbar_bg": "#1E293B",
+                "enable_publishing": false,
+                "withdateranges": true,
+                "hide_side_toolbar": true,
+                "allow_symbol_change": false,
+                "details": false,
+                "hotlist": false,
+                "calendar": false,
+                "studies": [
+                    {
+                        "id": "MAExp@tv-basicstudies",
+                        "inputs": { "length": 50 }
+                    },
+                    {
+                        "id": "MAExp@tv-basicstudies",
+                        "inputs": { "length": 100 }
+                    }
+                ],
+                "disabled_features": ["volume", "create_volume_indicator_by_default"],
+                "volume_display": "off",
+                "backgroundColor": "#0F172A",
+                "gridColor": "rgba(242, 242, 242, 0.06)",
+                "support_host": "https://www.tradingview.com"
+            };
+
+            const script = document.createElement('script');
+            script.type = 'text/javascript';
+            script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+            script.async = true;
+            script.textContent = JSON.stringify(config, null, 2);
+            widgetContainer.appendChild(script);
+
+            container.appendChild(widgetContainer);
         }
     </script>
 </body>
